@@ -11,5 +11,6 @@ namespace FamQuest.Core.Application.DTOs
         public string Type { get; set; } = null!;
         public string Status { get; set; } = null!;
         public DateTime? Deadline { get; set; }
+        public bool IsActive => Status == "Pending" || Status == "Submitted";
     }
 }

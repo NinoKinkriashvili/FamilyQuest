@@ -1,6 +1,9 @@
 using FamQuest.Infrastructure;
 using FamQuest.Core.Application;
 using FamQuest.Api.Middleware;
+using FamQuest.Core.Application.Validators;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,20 +13,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 
 // Autorization
-// builder.Services.AddAuthentication(options =>
-//     {
-//         options.DefaultAuthenticateScheme = "TestAuth";
-//         options.DefaultChallengeScheme = "TestAuth";
-//     })
-//     .AddCookie("TestAuth");
-//2
-// builder.Services.AddAuthentication("TestAuth")
-//     .AddCookie("TestAuth", options => {
-//         options.Events.OnRedirectToLogin = context => {
-//             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-//             return Task.CompletedTask;
-//         };
-//     });
 builder.Services.AddAuthentication("TestAuth")
     .AddCookie("TestAuth", options =>
     {
@@ -43,6 +32,10 @@ builder.Services.AddAuthorization();
 
 // Controllers
 builder.Services.AddControllers();
+
+// Validation
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<CreateQuestValidator>();
 
 // Swagger/OpenAPI registration
 builder.Services.AddEndpointsApiExplorer();
