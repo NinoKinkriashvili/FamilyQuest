@@ -9,7 +9,7 @@ build_and_push:
     - back
   script:
     - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin
-    - docker build -t $REGISTRY_USER/backend-techx:latest -t $REGISTRY_USER/frontend-techx:$CI_PIPELINE_IID .
+    - docker build -t $REGISTRY_USER/backend-techx:latest -t $REGISTRY_USER/backend-techx:$CI_PIPELINE_IID .
     - docker push $REGISTRY_USER/backend-techx:latest
     - docker push $REGISTRY_USER/backend-techx:$CI_PIPELINE_IID
   rules:
