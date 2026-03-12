@@ -1,0 +1,6 @@
+@FamQuest.Api_HostAddress = http://localhost:5187
+
+GET {{FamQuest.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

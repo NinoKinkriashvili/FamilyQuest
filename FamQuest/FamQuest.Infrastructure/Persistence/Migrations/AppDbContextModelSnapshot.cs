@@ -40,6 +40,12 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("ParentId")
                         .HasColumnType("uniqueidentifier");
 
@@ -105,6 +111,58 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
                     b.HasIndex("QuestItemId");
 
                     b.ToTable("QuizQuestions");
+                });
+
+            modelBuilder.Entity("FamQuest.Core.Domain.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("11111111-1111-1111-1111-111111111111"),
+                            FamilyId = new Guid("99999999-9999-9999-9999-999999999999"),
+                            Role = "Parent",
+                            Username = "Teona Lagurashvili"
+                        },
+                        new
+                        {
+                            Id = new Guid("33333333-3333-3333-3333-333333333333"),
+                            FamilyId = new Guid("99999999-9999-9999-9999-999999999999"),
+                            Role = "Parent",
+                            Username = "George Skhirtladze"
+                        },
+                        new
+                        {
+                            Id = new Guid("22222222-2222-2222-2222-222222222222"),
+                            FamilyId = new Guid("99999999-9999-9999-9999-999999999999"),
+                            Role = "Child",
+                            Username = "Lizi Skhirtladze"
+                        },
+                        new
+                        {
+                            Id = new Guid("44444444-4444-4444-4444-444444444444"),
+                            FamilyId = new Guid("99999999-9999-9999-9999-999999999999"),
+                            Role = "Child",
+                            Username = "Andria Skhirtladze"
+                        });
                 });
 
             modelBuilder.Entity("FamQuest.Core.Domain.Entities.UserStats", b =>

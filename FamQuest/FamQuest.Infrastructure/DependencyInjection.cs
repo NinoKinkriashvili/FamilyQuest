@@ -1,6 +1,8 @@
 // Copyright (C) FamQuest. All Rights Reserved.
 
+using FamQuest.Core.Application.Interfaces;
 using FamQuest.Infrastructure.Persistence;
+using FamQuest.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +14,9 @@ namespace FamQuest.Infrastructure
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(configuration.GetConnectionString("DiscountsDb")));
+                options.UseSqlServer(configuration.GetConnectionString("FamQuestDb")));
+
+            services.AddScoped<IQuestRepository, QuestRepository>();
 
             return services;
         }

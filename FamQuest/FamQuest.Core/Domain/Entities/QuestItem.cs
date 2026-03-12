@@ -6,13 +6,16 @@ namespace FamQuest.Core.Domain.Entities
 {
     public class QuestItem
     {
-        public Guid Id { get; set; }
+        public Guid Id { get; set; } = Guid.NewGuid();
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
         public decimal RewardAmount { get; set; }
 
         public QuestType Type { get; set; }
         public QuestStatus Status { get; set; } = QuestStatus.Pending;
+
+        public Guid FamilyId { get; set; }
+        public bool IsDeleted { get; set; } = false; // Soft Delete
 
         public Guid ParentId { get; set; }
         public Guid ChildId { get; set; }
