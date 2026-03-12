@@ -6,7 +6,7 @@ COPY ["FamQuest/FamQuest.Core/FamQuest.Core.scproj", "FamQuest/FamQuest.Core/"]
 COPY ["FamQuest/FamQuest.Infrastructure/FamQuest.Infrastructure.csproj", "FamQuest/FamQuest.Infrastructure/"]
 COPY *.sln ./
 
-RUN dotnet restore "EFamQuest/FamQuest.API.csproj"
+RUN dotnet restore "FamQuest/FamQuest.API.csproj"
 
 COPY . .
 

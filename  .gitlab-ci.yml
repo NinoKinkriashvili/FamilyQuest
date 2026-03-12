@@ -3,10 +3,6 @@ stages:
   - deploy
 
 
-before_script:
-  - ls -R EventManagement
-  - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin
-
 build_and_push:
   stage: build_and_push
   tags:
