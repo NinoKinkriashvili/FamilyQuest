@@ -3,5 +3,5 @@ services:
     image: giorgimoseshvili/backend-techx:latest
     container_name: backend
     ports:
-      - "80:80"
+      - "5118:8080"
     restart: always
