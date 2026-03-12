@@ -1,0 +1,7 @@
+services:
+  frontend:
+    image: giorgimoseshvili/backend-techx:latest
+    container_name: backend
+    ports:
+      - "80:80"
+    restart: always
