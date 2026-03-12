@@ -1,0 +1,97 @@
+using FamQuest.Infrastructure;
+using FamQuest.Core.Application;
+using FamQuest.Api.Middleware;
+using Microsoft.OpenApi.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// DI registration
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplication();
+
+// Autorization
+// builder.Services.AddAuthentication(options =>
+//     {
+//         options.DefaultAuthenticateScheme = "TestAuth";
+//         options.DefaultChallengeScheme = "TestAuth";
+//     })
+//     .AddCookie("TestAuth");
+//2
+// builder.Services.AddAuthentication("TestAuth")
+//     .AddCookie("TestAuth", options => {
+//         options.Events.OnRedirectToLogin = context => {
+//             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+//             return Task.CompletedTask;
+//         };
+//     });
+builder.Services.AddAuthentication("TestAuth")
+    .AddCookie("TestAuth", options =>
+    {
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// Controllers
+builder.Services.AddControllers();
+
+// Swagger/OpenAPI registration
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo { Title = "FamQuest API", Version = "v1" });
+
+    options.AddSecurityDefinition("UserId", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Description = "ID From DB"
+    });
+
+    options.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "UserId" }
+            },
+            new string[] { }
+        }
+    });
+});
+
+var app = builder.Build();
+
+// Dev Environment - Swagger
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "FamQuest API V1");
+        c.RoutePrefix = "swagger";
+    });
+}
+
+app.UseHttpsRedirection();
+
+app.UseRouting();
+
+app.UseAuthentication();
+app.UseMiddleware<TestAuthMiddleware>();
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

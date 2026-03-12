@@ -1,0 +1,11 @@
+## .NET Build outputs
+[Bb]in/
+[Oo]bj/
+
+## Rider & IDEs
+.idea/
+.vscode/
+*.user
+
+## OS specific
+.DS_Store
