@@ -93,6 +93,7 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+
 // Dev Environment - Swagger
 if (app.Environment.IsDevelopment())
 {
