@@ -25,9 +25,7 @@ namespace FamQuest.Core.Application
             services.AddScoped<IQuestService, QuestService>();
             // services.AddScoped<IQuestRepository, QuestRepository>();
 
-            services.AddScoped<IValidator<CreateQuizRequestDto>, CreateQuizRequestValidator>();
-            services.AddScoped<IValidator<CreateQuizQuestionDto>, CreateQuizQuestionValidator>();
-            services.AddScoped<IValidator<CreateQuizOptionDto>, CreateQuizOptionValidator>();
+            services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 
             return services;
         }

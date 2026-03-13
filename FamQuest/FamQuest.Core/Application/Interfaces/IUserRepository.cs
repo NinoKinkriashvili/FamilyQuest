@@ -6,6 +6,7 @@ namespace FamQuest.Core.Application.Interfaces
 {
     public interface IUserRepository
     {
+        Task<User?> GetByIdAsync(Guid id);
         Task<UserStats?> GetUserStatsAsync(Guid userId);
         Task UpdateUserStatsAsync(UserStats stats);
         Task SaveChangesAsync();

@@ -12,6 +12,11 @@ namespace FamQuest.Infrastructure.Repositories
         private readonly AppDbContext _context;
         public UserRepository(AppDbContext context) => _context = context;
 
+        public async Task<User?> GetByIdAsync(Guid id)
+        {
+            return await _context.Users.FirstOrDefaultAsync(u => u.Id == id);
+        }
+
         public async Task<UserStats?> GetUserStatsAsync(Guid userId)
         {
             return await _context.UserStats.FirstOrDefaultAsync(s => s.UserId == userId);

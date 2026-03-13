@@ -2,7 +2,6 @@
 
 using FamQuest.Core.Application.DTOs;
 using FamQuest.Core.Application.Interfaces;
-using FamQuest.Core.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -21,10 +20,24 @@ namespace FamQuest.Api.Controllers
             _quizService = quizService;
         }
 
+
+        #region COMMON ACTIONS
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var quizzes = await _quizService.GetAllQuizzesAsync(FamilyId, UserId, UserRole);
+            return Ok(quizzes);
+        }
+
+        #endregion
+
         #region Helpers (Private)
 
         private Guid UserId => Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value!);
         private string UserRole => User.FindFirst(ClaimTypes.Role)?.Value!;
+
+        private Guid FamilyId => Guid.Parse(User.Claims.FirstOrDefault(c => c.Type == "FamilyId")?.Value!);
 
         #endregion
 
@@ -71,16 +84,41 @@ namespace FamQuest.Api.Controllers
         {
             try
             {
-                var result = await _quizService.SubmitQuizAsync(id, request, UserId);
+                var currentChildId = UserId;
+                var result = await _quizService.SubmitQuizAsync(id, request, currentChildId);
+
                 return Ok(result);
             }
             catch (UnauthorizedAccessException ex)
             {
-                return Unauthorized(ex.Message);
+                return Forbid();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
             }
             catch (Exception ex)
             {
                 return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpPatch("{id}/resolve")]
+        [Authorize(Roles = "Parent")]
+        public async Task<IActionResult> ResolveQuiz(Guid id, [FromQuery] bool approve)
+        {
+            try
+            {
+                var result = await _quizService.ResolveQuizAsync(id, UserId, approve);
+
+                if (!result)
+                    return BadRequest("Quiz could not be resolved. Ensure it exists and is in 'Submitted' status.");
+
+                return Ok(new { Message = approve ? "Approved" : "Rejected" });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
             }
         }
     }

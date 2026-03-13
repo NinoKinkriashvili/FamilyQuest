@@ -54,6 +54,23 @@ namespace FamQuest.Api.Controllers
             return Ok(response);
         }
 
+        [HttpGet("{id}")]
+        public async Task<ActionResult<QuestResponseDto>> GetById(Guid id)
+        {
+            var quest = await _repository.GetByIdAsync(id);
+
+            if (quest == null || quest.IsDeleted)
+                return NotFound();
+
+            if (quest.FamilyId != FamilyId)
+                return Forbid();
+
+            if (UserRole == "Child" && quest.ChildId != UserId)
+                return Forbid();
+
+            return Ok(quest.Adapt<QuestResponseDto>());
+        }
+
         #endregion
 
         #region PARENT ACTIONS
