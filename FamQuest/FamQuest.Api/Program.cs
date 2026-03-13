@@ -1,12 +1,15 @@
 using FamQuest.Infrastructure;
 using FamQuest.Core.Application;
 using FamQuest.Api.Middleware;
-using FamQuest.Core.Application.Validators;
-using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Configuration
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables();
 
 // DI registration
 builder.Services.AddInfrastructure(builder.Configuration);
