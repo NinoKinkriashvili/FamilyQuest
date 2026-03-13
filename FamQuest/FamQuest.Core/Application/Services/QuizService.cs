@@ -12,15 +12,24 @@ namespace FamQuest.Core.Application.Services
     {
         private readonly IQuizRepository _quizRepository;
         private readonly IUserRepository _userRepository;
+        private readonly IWalletRepository _walletRepository;
 
-        public QuizService(IQuizRepository quizRepository, IUserRepository userRepository)
+        public QuizService(IQuizRepository quizRepository, IUserRepository userRepository, IWalletRepository walletRepository)
         {
             _quizRepository = quizRepository;
             _userRepository = userRepository;
+            _walletRepository = walletRepository;
         }
 
         public async Task<Guid> CreateQuizAsync(CreateQuizRequestDto request, Guid parentId)
         {
+            var wallet = await _walletRepository.GetByUserIdAsync(parentId);
+            if (wallet == null) throw new Exception("Wallet not found!");
+            if (wallet.Balance < request.RewardAmount) throw new Exception("Insufficient funds!");
+
+            wallet.Balance -= request.RewardAmount;
+            wallet.LockedBalance += request.RewardAmount;
+
             var parent = await _userRepository.GetByIdAsync(parentId);
             if (parent == null) throw new Exception("Parent not found.");
 
@@ -51,8 +60,11 @@ namespace FamQuest.Core.Application.Services
                 quiz.Questions.Add(question);
             }
 
+            await _walletRepository.UpdateAsync(wallet);
             await _quizRepository.AddAsync(quiz);
+
             await _quizRepository.SaveChangesAsync();
+            await _walletRepository.SaveChangesAsync();
 
             return quiz.Id;
         }
@@ -145,19 +157,48 @@ namespace FamQuest.Core.Application.Services
             if (quiz.Status != QuestStatus.Submitted)
                 return false;
 
+            var parentWallet = await _walletRepository.GetByUserIdAsync(parentId);
+            var childWallet = await _walletRepository.GetByUserIdAsync(quiz.ChildId);
+
+            if (parentWallet == null || childWallet == null)
+                throw new Exception("One of the wallets was not found.");
+
             if (approve)
             {
+                parentWallet.LockedBalance -= quiz.RewardAmount;
+                childWallet.Balance += quiz.RewardAmount;
+
                 quiz.Status = QuestStatus.Completed;
+
+                await _walletRepository.AddTransactionAsync(new Transaction
+                {
+                    Id = Guid.NewGuid(),
+                    WalletId = childWallet.Id,
+                    Amount = quiz.RewardAmount,
+                    Type = "Credit",
+                    Status = TransactionStatus.Completed,
+                    Description = $"Quiz Reward: {quiz.Title}",
+                    CreatedAt = DateTime.UtcNow
+                });
             }
             else
             {
+                parentWallet.LockedBalance -= quiz.RewardAmount;
+                parentWallet.Balance += quiz.RewardAmount;
+
                 quiz.Status = QuestStatus.Pending;
             }
 
-            await _quizRepository.UpdateAsync(quiz);
-            return await _quizRepository.SaveChangesAsync();
-        }
 
+            await _walletRepository.UpdateAsync(parentWallet);
+            await _walletRepository.UpdateAsync(childWallet);
+            await _quizRepository.UpdateAsync(quiz);
+
+            await _walletRepository.SaveChangesAsync();
+            await _quizRepository.SaveChangesAsync();
+
+            return true;
+        }
         public async Task<List<QuizResponseDto>> GetAllQuizzesAsync(Guid familyId, Guid userId, string role)
         {
             var allQuizzes = await _quizRepository.GetAllAsync();

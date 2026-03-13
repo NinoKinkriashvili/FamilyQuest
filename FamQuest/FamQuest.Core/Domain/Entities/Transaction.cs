@@ -1,6 +1,6 @@
 // Copyright (C) FamQuest. All Rights Reserved.
 
-using System.Transactions;
+using FamQuest.Core.Domain.Enums;
 
 namespace FamQuest.Core.Domain.Entities
 {

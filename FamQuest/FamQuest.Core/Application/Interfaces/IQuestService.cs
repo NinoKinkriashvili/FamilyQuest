@@ -14,8 +14,8 @@ namespace FamQuest.Core.Application.Interfaces
 
         Task<bool> SubmitQuestForReviewAsync(Guid questId, Guid childId);
 
-        Task<bool> ApproveQuestAsync(Guid questId, Guid parentId);
-
         Task<bool> DeleteQuestAsync(Guid id);
+        Task<bool> ApproveQuestAsync(Guid questId, Guid parentId);
+        Task<bool> RejectQuestAsync(Guid questId, Guid parentId);
     }
 }

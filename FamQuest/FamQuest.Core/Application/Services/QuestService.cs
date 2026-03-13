@@ -33,37 +33,27 @@ public class QuestService : IQuestService
             return quest?.Adapt<QuestResponseDto>();
         }
 
+
         public async Task<Guid> CreateQuestAsync(CreateQuestRequestDto request, Guid parentId)
         {
             var wallet = await _walletRepository.GetByUserIdAsync(parentId);
-            if (wallet == null) throw new Exception("საფულე ვერ მოიძებნა!");
-            if (wallet.Balance < request.RewardAmount) throw new Exception("არასაკმარისი თანხა!");
+            if (wallet == null) throw new Exception("Wallet not found!");
+            if (wallet.Balance < request.RewardAmount) throw new Exception("Insufficient funds!");
 
             var quest = request.Adapt<QuestItem>();
             quest.Id = Guid.NewGuid();
             quest.ParentId = parentId;
             quest.Status = QuestStatus.Pending;
+            quest.RewardAmount = request.RewardAmount;
             quest.CreatedAt = DateTime.UtcNow;
 
             wallet.Balance -= quest.RewardAmount;
+            wallet.LockedBalance += quest.RewardAmount;
 
-            if (quest.Type != QuestType.AutoApproved)
-            {
-                wallet.LockedBalance += quest.RewardAmount;
-            }
-
-            await _walletRepository.AddTransactionAsync(new Transaction
-            {
-                WalletId = wallet.Id,
-                QuestId = quest.Id,
-                Amount = quest.RewardAmount,
-                Type = "Debit", // ან "Hold"
-                Description = $"დავალების შექმნა: {quest.Title}"
-            });
+            await CreateTransactionAsync(wallet.Id, quest.Id, quest.RewardAmount, "Debit", $"Hold for quest: {quest.Title}");
 
             await _walletRepository.UpdateAsync(wallet);
             await _questRepository.AddAsync(quest);
-
             await _walletRepository.SaveChangesAsync();
 
             return quest.Id;
@@ -74,10 +64,40 @@ public class QuestService : IQuestService
             var quest = await _questRepository.GetByIdAsync(questId);
             if (quest == null || quest.ChildId != childId) return false;
 
-            quest.Status = QuestStatus.Submitted;
+            if (quest.Type == QuestType.AutoApproved)
+            {
+                quest.Status = QuestStatus.Completed;
+                quest.ResolvedAt = DateTime.UtcNow;
+
+                var parentWallet = await _walletRepository.GetByUserIdAsync(quest.ParentId);
+                var childWallet = await _walletRepository.GetByUserIdAsync(childId);
+
+                if (parentWallet != null && childWallet != null)
+                {
+                    parentWallet.LockedBalance -= quest.RewardAmount;
+                    childWallet.Balance += quest.RewardAmount;
+
+                    await CreateTransactionAsync(childWallet.Id, quest.Id, quest.RewardAmount, "Credit", $"Auto-reward: {quest.Title}");
+
+                    var stats = await _userRepository.GetUserStatsAsync(childId);
+                    if (stats != null)
+                    {
+                        stats.TotalEarned += quest.RewardAmount;
+                        await _userRepository.UpdateUserStatsAsync(stats);
+                    }
+
+                    await _walletRepository.UpdateAsync(parentWallet);
+                    await _walletRepository.UpdateAsync(childWallet);
+                }
+            }
+            else
+            {
+                quest.Status = QuestStatus.Submitted;
+            }
 
             await _questRepository.UpdateAsync(quest);
             await _questRepository.SaveChangesAsync();
+            await _walletRepository.SaveChangesAsync();
             return true;
         }
 
@@ -90,48 +110,28 @@ public class QuestService : IQuestService
             var parentWallet = await _walletRepository.GetByUserIdAsync(parentId);
             var childWallet = await _walletRepository.GetByUserIdAsync(quest.ChildId);
 
-            if (parentWallet != null && childWallet != null)
+            if (parentWallet == null || childWallet == null) return false;
+
+            parentWallet.LockedBalance -= quest.RewardAmount;
+            childWallet.Balance += quest.RewardAmount;
+
+            await CreateTransactionAsync(childWallet.Id, quest.Id, quest.RewardAmount, "Credit", $"Reward for: {quest.Title}");
+
+            var stats = await _userRepository.GetUserStatsAsync(quest.ChildId);
+            if (stats != null)
             {
-                if (quest.Type != QuestType.AutoApproved)
-                {
-                    parentWallet.LockedBalance -= quest.RewardAmount;
-                    childWallet.Balance += quest.RewardAmount;
-
-                    await _walletRepository.UpdateAsync(parentWallet);
-                }
-                else
-                {
-                    childWallet.Balance += quest.RewardAmount;
-                }
-
-                await _walletRepository.UpdateAsync(childWallet);
-
-                await _walletRepository.AddTransactionAsync(new Transaction
-                {
-                    Id = Guid.NewGuid(),
-                    WalletId = childWallet.Id,
-                    QuestId = quest.Id,
-                    Amount = quest.RewardAmount,
-                    Type = "Credit",
-                    // Status = TransactionStatus.Completed,
-                    Description = $"Reward for completed quest: {quest.Title}",
-                    CreatedAt = DateTime.UtcNow
-                });
-
-                var stats = await _userRepository.GetUserStatsAsync(quest.ChildId);
-                if (stats != null)
-                {
-                    stats.TotalEarned += quest.RewardAmount;
-                    await _userRepository.UpdateUserStatsAsync(stats);
-                }
+                stats.TotalEarned += quest.RewardAmount;
+                await _userRepository.UpdateUserStatsAsync(stats);
             }
+
+            await _walletRepository.UpdateAsync(parentWallet);
+            await _walletRepository.UpdateAsync(childWallet);
 
             quest.Status = QuestStatus.Completed;
             quest.ResolvedAt = DateTime.UtcNow;
 
             await _questRepository.UpdateAsync(quest);
             await _walletRepository.SaveChangesAsync();
-
             return true;
         }
 
@@ -142,10 +142,12 @@ public class QuestService : IQuestService
                 return false;
 
             var wallet = await _walletRepository.GetByUserIdAsync(parentId);
-            if (wallet != null && quest.Type != QuestType.AutoApproved)
+            if (wallet != null)
             {
                 wallet.LockedBalance -= quest.RewardAmount;
                 wallet.Balance += quest.RewardAmount;
+
+                await CreateTransactionAsync(wallet.Id, quest.Id, quest.RewardAmount, "Credit", $"Refund for: {quest.Title}");
 
                 await _walletRepository.UpdateAsync(wallet);
             }
@@ -153,7 +155,6 @@ public class QuestService : IQuestService
             quest.Status = QuestStatus.Pending;
             await _questRepository.UpdateAsync(quest);
             await _walletRepository.SaveChangesAsync();
-
             return true;
         }
 
@@ -182,6 +183,21 @@ public class QuestService : IQuestService
             await _questRepository.SaveChangesAsync();
 
             return true;
+        }
+
+        private async Task CreateTransactionAsync(Guid walletId, Guid questId, decimal amount, string type, string description)
+        {
+            await _walletRepository.AddTransactionAsync(new Transaction
+            {
+                Id = Guid.NewGuid(),
+                WalletId = walletId,
+                QuestId = questId,
+                Amount = amount,
+                Type = type,
+                Status = TransactionStatus.Completed,
+                Description = description,
+                CreatedAt = DateTime.UtcNow
+            });
         }
     }
 }

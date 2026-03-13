@@ -15,9 +15,14 @@ namespace FamQuest.Api.Controllers
     [Authorize]
     public class QuestsController : ControllerBase
     {
+        private readonly IQuestService _questService;
         private readonly IQuestRepository _repository;
 
-        public QuestsController(IQuestRepository repository) => _repository = repository;
+        public QuestsController(IQuestService questService, IQuestRepository repository)
+        {
+            _questService = questService;
+            _repository = repository;
+        }
 
         #region Helpers (Private)
 
@@ -79,14 +84,10 @@ namespace FamQuest.Api.Controllers
         [Authorize(Roles = "Parent")]
         public async Task<ActionResult<QuestResponseDto>> Create(CreateQuestRequestDto request)
         {
-            var quest = request.Adapt<QuestItem>();
-            quest.ParentId = UserId;
-            quest.FamilyId = FamilyId;
+            var questId = await _questService.CreateQuestAsync(request, UserId);
+            var createdQuest = await _questService.GetQuestByIdAsync(questId);
 
-            await _repository.AddAsync(quest);
-            await _repository.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetAll), new { id = quest.Id }, quest.Adapt<QuestResponseDto>());
+            return CreatedAtAction(nameof(GetById), new { id = questId }, createdQuest);
         }
 
         [HttpPut("{id}")]
@@ -107,19 +108,13 @@ namespace FamQuest.Api.Controllers
         [Authorize(Roles = "Parent")]
         public async Task<IActionResult> Resolve(Guid id, [FromQuery] bool approve)
         {
-            var quest = await GetOwnedQuest(id);
-            if (quest == null) return NotFound("Quest not found or access denied.");
+            bool result = approve
+                ? await _questService.ApproveQuestAsync(id, UserId)
+                : await _questService.RejectQuestAsync(id, UserId);
 
-            if (quest.Status != QuestStatus.Submitted)
-                return BadRequest("Only submitted quests can be resolved.");
+            if (!result) return BadRequest("Could not resolve quest. Check ownership or status.");
 
-            quest.Status = approve ? QuestStatus.Completed : QuestStatus.Rejected;
-            quest.ResolvedAt = DateTime.UtcNow;
-
-            await _repository.UpdateAsync(quest);
-            await _repository.SaveChangesAsync();
-
-            return Ok(new { Message = $"Quest {(approve ? "approved" : "rejected")}!", Status = quest.Status.ToString() });
+            return Ok(new { Message = $"Quest {(approve ? "approved" : "rejected")}!" });
         }
 
 
@@ -144,18 +139,12 @@ namespace FamQuest.Api.Controllers
         [Authorize(Roles = "Child")]
         public async Task<IActionResult> Complete(Guid id)
         {
-            var quest = await _repository.GetByIdAsync(id);
-            if (quest == null || quest.IsDeleted || quest.ChildId != UserId) return NotFound();
+            var result = await _questService.SubmitQuestForReviewAsync(id, UserId);
 
-            if (quest.Status != QuestStatus.Pending && quest.Status != QuestStatus.Rejected)
-                return BadRequest("Quest is already closed or submitted.");
+            if (!result)
+                return BadRequest("Quest not found, already completed, or access denied.");
 
-            quest.Status = (quest.Type == QuestType.AutoApproved) ? QuestStatus.Completed : QuestStatus.Submitted;
-
-            await _repository.UpdateAsync(quest);
-            await _repository.SaveChangesAsync();
-
-            return Ok(new { Message = "Quest submitted!", NewStatus = quest.Status.ToString() });
+            return Ok(new { Message = "Action successful!" });
         }
 
         #endregion

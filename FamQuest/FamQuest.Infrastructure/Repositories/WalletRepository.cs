@@ -14,7 +14,9 @@ namespace FamQuest.Infrastructure.Repositories
         public WalletRepository(AppDbContext context) => _context = context;
 
         public async Task<Wallet?> GetByUserIdAsync(Guid userId)
-            => await _context.Wallets.FirstOrDefaultAsync(w => w.UserId == userId);
+            => await _context.Wallets
+                .Include(w => w.Transactions)
+                .FirstOrDefaultAsync(w => w.UserId == userId);
 
         public async Task UpdateAsync(Wallet wallet) => _context.Wallets.Update(wallet);
 
