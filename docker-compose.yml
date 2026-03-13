@@ -1,5 +1,5 @@
 services:
-  backend:
+  frontend:
     environment:
       ConnectionStrings__FamQuestDb: "${CONNECTION_STRING_FAMQUEST}"
     image: giorgimoseshvili/backend-techx:latest
