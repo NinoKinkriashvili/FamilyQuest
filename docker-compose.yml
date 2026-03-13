@@ -1,0 +1,9 @@
+services:
+  frontend:
+    environment:
+      ConnectionStrings__FamQuestDb: "${CONNECTION_STRING_FAMQUEST}"
+    image: giorgimoseshvili/backend-techx:latest
+    container_name: backend
+    ports:
+      - "5118:8080"
+    restart: always
