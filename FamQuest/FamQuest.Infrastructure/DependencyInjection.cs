@@ -17,6 +17,8 @@ namespace FamQuest.Infrastructure
                 options.UseSqlServer(configuration.GetConnectionString("FamQuestDb")));
 
             services.AddScoped<IQuestRepository, QuestRepository>();
+            services.AddScoped<IQuizRepository, QuizRepository>();
+            services.AddScoped<IUserRepository, UserRepository>();
 
             return services;
         }

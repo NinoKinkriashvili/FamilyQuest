@@ -28,6 +28,16 @@ builder.Services.AddAuthentication("TestAuth")
         };
     });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FamQuestPolicy", policy =>
+    {
+        policy.AllowAnyOrigin()
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
+
 builder.Services.AddAuthorization();
 
 // Controllers
@@ -35,7 +45,6 @@ builder.Services.AddControllers();
 
 // Validation
 builder.Services.AddFluentValidationAutoValidation();
-builder.Services.AddValidatorsFromAssemblyContaining<CreateQuestValidator>();
 
 // Swagger/OpenAPI registration
 builder.Services.AddEndpointsApiExplorer();
@@ -80,6 +89,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseRouting();
+
+app.UseCors("FamQuestPolicy");
 
 app.UseAuthentication();
 app.UseMiddleware<TestAuthMiddleware>();
