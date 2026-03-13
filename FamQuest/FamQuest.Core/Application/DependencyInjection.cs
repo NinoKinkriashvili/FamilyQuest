@@ -23,7 +23,8 @@ namespace FamQuest.Core.Application
             services.AddScoped<IMapper, ServiceMapper>();
             services.AddScoped<IQuizService, QuizService>();
             services.AddScoped<IQuestService, QuestService>();
-            // services.AddScoped<IQuestRepository, QuestRepository>();
+            services.AddScoped<IWalletService, WalletService>();
+
 
             services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 

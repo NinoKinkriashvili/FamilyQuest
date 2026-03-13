@@ -1,6 +1,7 @@
 // Copyright (C) FamQuest. All Rights Reserved.
 
 using FamQuest.Core.Application.Interfaces;
+using FamQuest.Core.Application.Services;
 using FamQuest.Infrastructure.Persistence;
 using FamQuest.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;

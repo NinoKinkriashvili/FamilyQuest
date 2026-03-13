@@ -1,64 +1,41 @@
 // Copyright (C) FamQuest. All Rights Reserved.
 
+using FamQuest.Core.Application.DTOs;
 using FamQuest.Core.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FamQuest.Api.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
+    [ApiController]
     [Authorize]
     public class WalletController : ControllerBase
     {
-        private readonly IWalletRepository _walletRepository;
+        private readonly IWalletService _walletService;
 
-        public WalletController(IWalletRepository walletRepository)
+        public WalletController(IWalletService walletService)
         {
-            _walletRepository = walletRepository;
+            _walletService = walletService;
         }
 
-        private Guid CurrentUserId => Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
-
-        [HttpGet("parent-wallet")]
-        [Authorize(Roles = "Parent")]
-        public async Task<IActionResult> GetParentWallet()
+        [HttpGet("dashboard")]
+        public async Task<ActionResult<WalletDashboardDto>> GetDashboard()
         {
-            var wallet = await _walletRepository.GetByUserIdAsync(CurrentUserId);
-            if (wallet == null) return NotFound("Wallet not found.");
+            var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (userIdClaim == null) return Unauthorized();
 
-            return Ok(new
-            {
-                wallet.Balance,
-                wallet.LockedBalance,
-                TotalAvailable = wallet.Balance + wallet.LockedBalance,
-                wallet.UpdatedAt
-            });
-        }
+            Guid userId = Guid.Parse(userIdClaim);
 
-        [HttpGet("child-wallet")]
-        [Authorize(Roles = "Child")]
-        public async Task<IActionResult> GetChildWallet()
-        {
-            var wallet = await _walletRepository.GetByUserIdAsync(CurrentUserId);
-            if (wallet == null) return NotFound("Wallet not found.");
+            var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
 
-            var creditTransactions = wallet.Transactions
-                .Where(t => string.Equals(t.Type, "Credit", StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(t => t.CreatedAt)
-                .ToList();
+            var familyIdClaim = User.FindFirst("FamilyId")?.Value;
+            Guid.TryParse(familyIdClaim, out var familyId);
 
-            return Ok(new
-            {
-                wallet.Balance,
-                TotalEarned = creditTransactions.Sum(t => t.Amount),
-                EarningsHistory = creditTransactions.Select(t => new
-                {
-                    t.Amount,
-                    t.Description,
-                    t.CreatedAt
-                })
-            });
+            var result = await _walletService.GetDashboardAsync(userId, role, familyId);
+
+            return Ok(result);
         }
     }
 }
