@@ -27,6 +27,14 @@ namespace FamQuest.Infrastructure.Repositories
                 .FirstOrDefaultAsync(q => q.Id == quizId && !q.IsDeleted);
         }
 
+        public async Task<IEnumerable<Quiz>> GetAllAsync()
+        {
+            return await _context.Quizzes
+                .Include(q => q.Questions)
+                .ThenInclude(q => q.Options)
+                .ToListAsync();
+        }
+
         public async Task<Quiz?> GetQuizWithQuestionsAsync(Guid quizId)
         {
             return await _context.Quizzes

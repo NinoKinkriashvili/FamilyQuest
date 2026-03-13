@@ -12,5 +12,7 @@ namespace FamQuest.Core.Application.Interfaces
 
         Task<bool> DeleteQuizAsync(Guid quizId, Guid parentId);
         Task<QuizResultDto> SubmitQuizAsync(Guid quizId, SubmitQuizRequestDto request, Guid childId);
+        Task<bool> ResolveQuizAsync(Guid quizId, Guid parentId, bool approve);
+        Task<List<QuizResponseDto>> GetAllQuizzesAsync(Guid familyId, Guid userId, string role);
     }
 }
