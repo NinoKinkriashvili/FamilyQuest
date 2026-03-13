@@ -9,6 +9,9 @@ namespace FamQuest.Core.Application.DTOs
         public decimal CurrentBalance { get; set; }
         public decimal TotalEarned { get; set; }
 
+        public int Level { get; set; }
+        public decimal NextLevelXp { get; set; }
+
         public List<EarningItemDto> EarningsHistory { get; set; } = new();
     }
 }

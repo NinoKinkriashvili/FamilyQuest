@@ -1,6 +1,7 @@
 // Copyright (C) FamQuest. All Rights Reserved.
 
 using FamQuest.Core.Application.DTOs;
+using FamQuest.Core.Application.Helpers;
 using FamQuest.Core.Application.Interfaces;
 
 namespace FamQuest.Core.Application.Services
@@ -23,11 +24,20 @@ namespace FamQuest.Core.Application.Services
 
             if (role == "Parent")
             {
+                var children = await _walletRepository.GetFamilyChildrenSummariesAsync(familyId);
+
+                foreach (var child in children)
+                {
+                    var levelInfo = LevelCalculator.GetLevelInfo(child.TotalEarned);
+                    child.Level = levelInfo.Level;
+                    child.NextLevelXp = levelInfo.NextLevelXp;
+                }
+
                 dashboard.ParentData = new ParentWalletDataDto
                 {
                     Balance = wallet.Balance,
                     LockedBalance = wallet.LockedBalance,
-                    Children = await _walletRepository.GetFamilyChildrenSummariesAsync(familyId)
+                    Children = children
                 };
             }
             else if (role == "Child")
@@ -42,11 +52,17 @@ namespace FamQuest.Core.Application.Services
                         CreatedAt = t.CreatedAt
                     }).ToList();
 
+                var totalEarned = history.Sum(h => h.Amount);
+
+                var levelInfo = LevelCalculator.GetLevelInfo(totalEarned);
+
                 dashboard.ChildData = new ChildWalletDataDto
                 {
                     Balance = wallet.Balance,
-                    TotalEarned = history.Sum(h => h.Amount),
-                    EarningsHistory = history
+                    TotalEarned = totalEarned,
+                    EarningsHistory = history,
+                    Level = levelInfo.Level,
+                    NextLevelXp = levelInfo.NextLevelXp
                 };
             }
 
