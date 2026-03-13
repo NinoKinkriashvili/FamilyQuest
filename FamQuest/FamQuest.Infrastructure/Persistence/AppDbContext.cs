@@ -11,6 +11,7 @@ namespace FamQuest.Infrastructure.Persistence
         {
         }
         public DbSet<QuestItem> Quests { get; set; } = null!;
+        public DbSet<Quiz> Quizzes { get; set; } = null!;
         public DbSet<QuizQuestion> QuizQuestions { get; set; } = null!;
         public DbSet<QuizOption> QuizOptions { get; set; } = null!;
         public DbSet<UserStats> UserStats { get; set; } = null!;
@@ -30,6 +31,25 @@ namespace FamQuest.Infrastructure.Persistence
                 entity.Property(e => e.TotalEarned).HasColumnType("decimal(18,2)");
                 entity.Property(e => e.TotalLost).HasColumnType("decimal(18,2)");
             });
+
+            modelBuilder.Entity<Quiz>(entity =>
+            {
+                entity.Property(e => e.RewardAmount).HasColumnType("decimal(18,2)");
+
+                entity.HasMany(q => q.Questions)
+                    .WithOne(q => q.Quiz)
+                    .HasForeignKey(q => q.QuizId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<QuizQuestion>(entity =>
+            {
+                entity.HasMany(q => q.Options)
+                    .WithOne(o => o.Question)
+                    .HasForeignKey(o => o.QuestionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
 
             // test users
 

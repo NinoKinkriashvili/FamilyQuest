@@ -19,10 +19,6 @@ namespace FamQuest.Infrastructure.Repositories
         public async Task<QuestItem?> GetByIdAsync(Guid id)
         {
             return await _context.Quests
-                // .AsNoTracking() წავშალეთ, რომ Update-ზე "თვალი ეჭიროს" EF-ს
-                .Include(q => q.QuizQuestions)
-                .ThenInclude(o => o.Options)
-                // ვამატებთ ფილტრს, რომ წაშლილი ქვესტი არ ამოაგდოს
                 .FirstOrDefaultAsync(q => q.Id == id && !q.IsDeleted);
         }
 
@@ -30,7 +26,23 @@ namespace FamQuest.Infrastructure.Repositories
         {
             return await _context.Quests
                 .AsNoTracking()
-                .Where(q => !q.IsDeleted) // მხოლოდ აქტიურებს ვაბრუნებთ
+                .Where(q => !q.IsDeleted)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<QuestItem>> GetAllByParentAsync(Guid parentId)
+        {
+            return await _context.Quests
+                .AsNoTracking()
+                .Where(q => q.ParentId == parentId && !q.IsDeleted)
+                .ToListAsync();
+        }
+
+        public async Task<IEnumerable<QuestItem>> GetAllByChildAsync(Guid childId)
+        {
+            return await _context.Quests
+                .AsNoTracking()
+                .Where(q => q.ChildId == childId && !q.IsDeleted)
                 .ToListAsync();
         }
 
@@ -39,10 +51,10 @@ namespace FamQuest.Infrastructure.Repositories
             await _context.Quests.AddAsync(quest);
         }
 
-        public async Task UpdateAsync(QuestItem quest)
+        public Task UpdateAsync(QuestItem quest)
         {
             _context.Quests.Update(quest);
-            await Task.CompletedTask;
+            return Task.CompletedTask;
         }
 
         public async Task<bool> SaveChangesAsync()

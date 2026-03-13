@@ -8,8 +8,12 @@ namespace FamQuest.Core.Application.Interfaces
     {
         Task<QuestItem?> GetByIdAsync(Guid id);
         Task<IEnumerable<QuestItem>> GetAllAsync();
+        Task<IEnumerable<QuestItem>> GetAllByParentAsync(Guid parentId);
+        Task<IEnumerable<QuestItem>> GetAllByChildAsync(Guid childId);
+
         Task AddAsync(QuestItem quest);
-        Task UpdateAsync(QuestItem quest); // მხოლოდ ეს დავიტოვოთ
+        Task UpdateAsync(QuestItem quest);
+
         Task<bool> SaveChangesAsync();
     }
 }

@@ -2,11 +2,9 @@
 
 namespace FamQuest.Core.Domain.Entities
 {
-    public class QuizOption
+    public class QuizOption : BaseEntity
     {
-        public Guid Id { get; set; }
         public Guid QuestionId { get; set; }
-
         public QuizQuestion Question { get; set; } = null!;
 
         public string OptionText { get; set; } = string.Empty;
