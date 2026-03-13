@@ -1,7 +1,7 @@
 services:
-  frontend:
+  backend:
     environment:
-      CONNECTION_STRING: "${CONNECTION_STRING_FAMQUEST}"
+      ConnectionStrings__FamQuestDb: "${CONNECTION_STRING_FAMQUEST}"
     image: giorgimoseshvili/backend-techx:latest
     container_name: backend
     ports:
