@@ -19,6 +19,7 @@ namespace FamQuest.Infrastructure
             services.AddScoped<IQuestRepository, QuestRepository>();
             services.AddScoped<IQuizRepository, QuizRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IWalletRepository, WalletRepository>();
 
             return services;
         }

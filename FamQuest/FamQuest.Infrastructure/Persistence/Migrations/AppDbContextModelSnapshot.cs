@@ -187,6 +187,42 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
                     b.ToTable("QuizQuestions");
                 });
 
+            modelBuilder.Entity("FamQuest.Core.Domain.Entities.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("QuestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("WalletId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WalletId");
+
+                    b.ToTable("Transactions");
+                });
+
             modelBuilder.Entity("FamQuest.Core.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -271,6 +307,63 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
                     b.ToTable("UserStats");
                 });
 
+            modelBuilder.Entity("FamQuest.Core.Domain.Entities.Wallet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Balance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LockedBalance")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Wallets");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("10000000-1000-1000-1000-100000000001"),
+                            Balance = 500m,
+                            LockedBalance = 0m,
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = new Guid("11111111-1111-1111-1111-111111111111")
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-1000-1000-1000-100000000002"),
+                            Balance = 500m,
+                            LockedBalance = 0m,
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = new Guid("33333333-3333-3333-3333-333333333333")
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-1000-1000-1000-100000000003"),
+                            Balance = 20m,
+                            LockedBalance = 0m,
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = new Guid("22222222-2222-2222-2222-222222222222")
+                        },
+                        new
+                        {
+                            Id = new Guid("10000000-1000-1000-1000-100000000004"),
+                            Balance = 20m,
+                            LockedBalance = 0m,
+                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            UserId = new Guid("44444444-4444-4444-4444-444444444444")
+                        });
+                });
+
             modelBuilder.Entity("FamQuest.Core.Domain.Entities.QuizOption", b =>
                 {
                     b.HasOne("FamQuest.Core.Domain.Entities.QuizQuestion", "Question")
@@ -297,6 +390,15 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
                     b.Navigation("Quiz");
                 });
 
+            modelBuilder.Entity("FamQuest.Core.Domain.Entities.Transaction", b =>
+                {
+                    b.HasOne("FamQuest.Core.Domain.Entities.Wallet", null)
+                        .WithMany("Transactions")
+                        .HasForeignKey("WalletId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FamQuest.Core.Domain.Entities.QuestItem", b =>
                 {
                     b.Navigation("QuizQuestions");
@@ -310,6 +412,11 @@ namespace FamQuest.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("FamQuest.Core.Domain.Entities.QuizQuestion", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("FamQuest.Core.Domain.Entities.Wallet", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 #pragma warning restore 612, 618
         }
