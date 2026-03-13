@@ -38,11 +38,16 @@ public class QuestService : IQuestService
         {
             var wallet = await _walletRepository.GetByUserIdAsync(parentId);
             if (wallet == null) throw new Exception("Wallet not found!");
+
+            var parent = await _userRepository.GetByIdAsync(parentId);
+            if (parent == null) throw new Exception("Parent not found!");
+
             if (wallet.Balance < request.RewardAmount) throw new Exception("Insufficient funds!");
 
             var quest = request.Adapt<QuestItem>();
             quest.Id = Guid.NewGuid();
             quest.ParentId = parentId;
+            quest.FamilyId = parent.FamilyId;
             quest.Status = QuestStatus.Pending;
             quest.RewardAmount = request.RewardAmount;
             quest.CreatedAt = DateTime.UtcNow;
