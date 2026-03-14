@@ -50,6 +50,10 @@ builder.Services.AddControllers();
 // Validation
 builder.Services.AddFluentValidationAutoValidation();
 
+// HealthChecks
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<FamQuest.Infrastructure.Persistence.AppDbContext>();
+
 // Swagger/OpenAPI registration
 builder.Services.AddEndpointsApiExplorer();
 
@@ -114,6 +118,8 @@ app.UseCors("FamQuestPolicy");
 app.UseAuthentication();
 app.UseMiddleware<TestAuthMiddleware>();
 app.UseAuthorization();
+
+app.MapHealthChecks("/health");
 
 app.MapControllers();
 
